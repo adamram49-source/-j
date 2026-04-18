@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>אקדמיית החלל - גיבורי לוח הכפל</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap');
+
+        :root {
+            --primary: #4338ca;
+            --secondary: #6d28d9;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1e1b4b 0%, #020617 100%);
+            position: relative;
+        }
+
+        .stars-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            z-index: 10;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 30px;
+            box-shadow: 0 0 40px rgba(99, 102, 241, 0.3);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            animation: fadeIn 0.5s ease-out;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        h1, h2, h3 { text-shadow: 0 4px 15px rgba(0,0,0,0.5); text-align: center; }
+        h1 { font-size: 3.5rem; margin-bottom: 10px; color: #fbbf24; }
+        h2 { font-size: 2.5rem; margin-bottom: 20px; color: #a5b4fc; }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; border: none; padding: 15px 40px; font-size: 1.8rem;
+            font-weight: bold; border-radius: 50px; cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 6px 0 #312e81, 0 10px 20px rgba(0,0,0,0.4); margin: 10px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 0 #312e81, 0 15px 25px rgba(0,0,0,0.5); filter: brightness(1.1); }
+        .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #312e81, 0 5px 10px rgba(0,0,0,0.4); }
+        .btn:disabled { background: #475569; box-shadow: 0 6px 0 #1e293b; cursor: not-allowed; opacity: 0.8; }
+        .btn.accent { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 6px 0 #92400e; }
+        .btn.danger { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 6px 0 #7f1d1d; }
+        .btn.success { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 0 #064e3b; }
+
+        .map-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+            width: 100%; margin-top: 20px; overflow-y: auto; padding: 10px; padding-bottom: 30px;
+        }
+
+        .planet-card {
+            background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 20px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s;
+        }
+        .planet-card:hover { transform: scale(1.05) translateY(-5px); border-color: var(--accent); background: rgba(255,255,255,0.1); }
+        .planet-icon { font-size: 4rem; margin-bottom: 10px; display: block;}
+        .planet-title { font-size: 1.5rem; font-weight: bold; }
+        
+        .stars-display { display: flex; justify-content: center; gap: 5px; margin-top: 10px; font-size: 1.2rem; color: #475569; }
+        .stars-display .earned { color: #fbbf24; text-shadow: 0 0 10px rgba(251, 191, 36, 0.8); }
+
+        .boss-card { grid-column: span 4; background: linear-gradient(45deg, rgba(220, 38, 38, 0.2), rgba(147, 51, 234, 0.2)); border-color: #c084fc; }
+        .heatmap-card { grid-column: span 4; background: linear-gradient(45deg, rgba(16, 185, 129, 0.2), rgba(59, 130, 246, 0.2)); border-color: #3b82f6; }
+        .shop-card { grid-column: span 4; background: linear-gradient(45deg, rgba(219, 39, 119, 0.2), rgba(124, 58, 237, 0.2)); border-color: #ec4899; }
+        .free-card { grid-column: span 4; background: linear-gradient(45deg, rgba(100, 116, 139, 0.4), rgba(71, 85, 105, 0.4)); border-color: #94a3b8; }
+
+        .game-header {
+            display: flex; justify-content: space-between; width: 100%; padding: 10px 20px;
+            background: rgba(0,0,0,0.6); border-radius: 20px; margin-bottom: 20px;
+            font-size: 1.5rem; font-weight: bold; align-items: center; border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .progress-container {
+            width: 100%; height: 15px; background: rgba(255,255,255,0.1);
+            border-radius: 10px; margin-bottom: 40px; overflow: hidden;
+        }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s ease; }
+
+        .question-box {
+            font-size: 6rem; font-weight: 900; background: linear-gradient(to right, #a855f7, #ec4899);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 30px;
+            text-align: center; filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.4));
+        }
+
+        .input-area { display: flex; gap: 15px; align-items: center; justify-content: center; width: 100%; }
+        .answer-input {
+            width: 150px; height: 80px; font-size: 3rem; text-align: center;
+            border-radius: 20px; border: 3px solid #6366f1; background: rgba(30, 41, 59, 0.8);
+            color: white; font-weight: bold; outline: none; transition: 0.3s;
+        }
+        .answer-input:focus { border-color: #a855f7; box-shadow: 0 0 20px rgba(168, 85, 247, 0.5); }
+        .answer-input.wrong-shake { border-color: var(--danger); animation: shake 0.5s; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+
+        .feedback-text {
+            font-size: 2rem; font-weight: bold; height: 40px; margin-top: 20px; text-align: center; transition: all 0.3s;
+        }
+        .feedback-text.good { color: var(--success); text-shadow: 0 0 10px rgba(16,185,129,0.5); }
+        .feedback-text.bad { color: var(--danger); text-shadow: 0 0 10px rgba(239,68,68,0.5); }
+
+        .big-stars { font-size: 6rem; margin: 20px 0; color: #475569; }
+        .big-stars span { transition: color 0.5s ease; }
+        .big-stars span.earned { color: #fbbf24; text-shadow: 0 0 30px rgba(251, 191, 36, 1); }
+
+        #particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+        .heatmap-container {
+            width: 100%; overflow-x: auto; overflow-y: auto; max-height: 55vh;
+            border-radius: 10px; border: 2px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4); margin-bottom: 20px;
+        }
+        .heatmap-table { border-collapse: collapse; width: max-content; margin: 0 auto; }
+        .heatmap-table th, .heatmap-table td { border: 1px solid rgba(255,255,255,0.2); padding: 5px; }
+        .heatmap-table th { background: rgba(15, 23, 42, 0.9); color: #fbbf24; font-size: 1.2rem; position: sticky; top: 0; z-index: 2; }
+        .heatmap-table th:first-child { left: 0; z-index: 3; }
+        .hm-cell { display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 75px; height: 60px; padding: 2px; }
+        .hm-ans { font-size: 1.4rem; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); }
+        .hm-stats { display: flex; width: 100%; justify-content: space-between; font-size: 0.75rem; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.8); direction: rtl; }
+
+        .practice-setup { background: rgba(0,0,0,0.5); padding: 20px; border-radius: 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center; border: 2px solid var(--accent); }
+        .practice-inputs input { width: 70px; font-size: 1.5rem; padding: 5px; text-align: center; border-radius: 10px; border: 2px solid #a5b4fc; background: rgba(255,255,255,0.9); font-weight: bold; margin: 0 5px; color: black;}
+        
+        .btn-exit-prac { background: var(--danger); font-size: 1.2rem; padding: 8px 15px; border-radius: 10px; border: none; color: white; cursor: pointer; box-shadow: 0 4px 0 #991b1b; font-weight: bold; transition: 0.2s; }
+        .btn-exit-prac:active { transform: translateY(2px); box-shadow: 0 2px 0 #991b1b; }
+
+        .wallet-display { background: rgba(0, 0, 0, 0.6); padding: 10px 20px; border-radius: 50px; font-size: 1.5rem; font-weight: bold; border: 2px solid #fbbf24; color: white; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .shop-items-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; width: 100%; }
+        .shop-item { background: rgba(255, 255, 255, 0.05); border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 20px; padding: 20px; width: 280px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; }
+        .shop-item h3 { color: #fbbf24; margin-bottom: 10px; font-size: 1.8rem; }
+        .shop-item p { font-size: 1.1rem; line-height: 1.4; margin-bottom: 20px; color: #cbd5e1; }
+        
+        .global-timer-widget {
+            position: fixed; top: 20px; right: 20px; background: rgba(15, 23, 42, 0.9); border: 2px solid var(--accent); padding: 10px 20px; border-radius: 50px; color: white; font-weight: bold; font-size: 1.5rem; cursor: pointer; z-index: 100; display: flex; align-items: center; gap: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.5); transition: 0.2s;
+        }
+        .global-timer-widget:hover { transform: scale(1.05); background: rgba(30, 41, 59, 0.9); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; display: none; justify-content: center; align-items: center; }
+        .modal-content { background: var(--dark); border: 2px solid var(--primary); padding: 30px; border-radius: 20px; text-align: center; width: 90%; max-width: 500px; }
+        
+        /* Scratchpad CSS */
+        .scratch-header { font-size: 2rem; color: #fbbf24; font-weight: bold; margin-bottom: 15px; }
+        .scratch-text { width: 100%; height: 80px; font-size: 2rem; padding: 10px; border-radius: 15px; background: rgba(255,255,255,0.9); color: black; border: 3px solid var(--accent); resize: none; direction: ltr; text-align: left;}
+        .calc-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; direction: ltr;}
+        .calc-btn { background: #334155; color: white; border: none; padding: 15px; font-size: 1.5rem; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.2s; box-shadow: 0 4px 0 #0f172a;}
+        .calc-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0f172a; }
+        .calc-btn.op { background: #6366f1; box-shadow: 0 4px 0 #312e81; }
+
+        .timer-inputs { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 20px 0; font-size: 2rem; direction: ltr; }
+        .timer-inputs input { width: 80px; height: 60px; font-size: 2.5rem; text-align: center; border-radius: 10px; border: 2px solid var(--accent); background: white; color: black; }
+
+        select { font-family: 'Rubik', sans-serif; color: var(--dark); }
+
+        #secret-btn { position: absolute; top: 10px; left: 10px; width: 30px; height: 30px; background: transparent; border: none; cursor: pointer; z-index: 50; opacity: 0.1; }
+
+    </style>
+</head>
+<body>
+
+    <div class="stars-bg" id="bg-stars"></div>
+    <div id="particles"></div>
+
+    <div id="global-timer-widget" class="global-timer-widget" style="display:none;" onclick="handleTimerClick()">
+        ⏱️ <span id="timer-display-text">טיימר</span>
+    </div>
+
+    <!-- Admin Modal -->
+    <div id="admin-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="color:var(--danger); margin-bottom: 20px;">לוח בקרה סודי 🕵️</h2>
+            <div style="font-size: 1.5rem; margin-bottom: 20px;">כוכבים נוכחיים: <span id="admin-wallet-display">0</span></div>
+            <input type="number" id="admin-stars-input" placeholder="הכנס כמות..." style="padding: 10px; font-size: 1.5rem; border-radius: 10px; width: 80%; text-align: center;">
+            <div style="margin-top: 20px;">
+                <button class="btn success" onclick="adminModifyStars('add')">הוסף</button>
+                <button class="btn danger" onclick="adminModifyStars('remove')">הורד</button>
+            </div>
+            <button class="btn" onclick="closeAdminModal()" style="margin-top: 20px;">סגור</button>
+        </div>
+    </div>
+
+    <!-- Scratchpad (Calculation Area) Modal -->
+    <div id="scratchpad-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="scratch-header" id="scratchpad-q">? × ? =</div>
+            <textarea class="scratch-text" id="scratchpad-text" placeholder="השתמש בכפתורים מתחת..." readonly></textarea>
+            <div class="calc-grid">
+                <button class="calc-btn" onclick="appendScratch('7')">7</button>
+                <button class="calc-btn" onclick="appendScratch('8')">8</button>
+                <button class="calc-btn" onclick="appendScratch('9')">9</button>
+                <button class="calc-btn op" onclick="appendScratch('/')">÷</button>
+                <button class="calc-btn op" onclick="appendScratch('*')">×</button>
+
+                <button class="calc-btn" onclick="appendScratch('4')">4</button>
+                <button class="calc-btn" onclick="appendScratch('5')">5</button>
+                <button class="calc-btn" onclick="appendScratch('6')">6</button>
+                <button class="calc-btn op" onclick="appendScratch('-')">-</button>
+                <button class="calc-btn op" onclick="appendScratch('+')">+</button>
+
+                <button class="calc-btn" onclick="appendScratch('1')">1</button>
+                <button class="calc-btn" onclick="appendScratch('2')">2</button>
+                <button class="calc-btn" onclick="appendScratch('3')">3</button>
+                <button class="calc-btn" onclick="appendScratch('0')">0</button>
+                <button class="calc-btn danger" onclick="clearScratch()">C</button>
+            </div>
+            <button class="btn accent" onclick="closeScratchpad()">חזור לתרגיל</button>
+        </div>
+    </div>
+
+    <div id="timer-setup-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>הגדרת זמן</h2>
+            <div style="font-size: 1.2rem; margin-top: 15px;">בחר צלצול סיום:</div>
+            <select id="timer-sound-select" style="font-size: 1.2rem; padding: 5px; border-radius: 10px; margin: 10px 0 20px 0; width: 80%; text-align: center;" onchange="updateSelectedSound(this.value)">
+                <option value="chime">צליל רגיל</option>
+            </select>
+            <div class="timer-inputs">
+                <input type="number" id="timer-min" min="0" max="60" value="0">
+                <span>:</span>
+                <input type="number" id="timer-sec" min="0" max="59" value="0">
+            </div>
+            <button class="btn success" onclick="startGlobalTimer()">התחל טיימר</button>
+            <button class="btn" onclick="closeTimerModal()">ביטול</button>
+        </div>
+    </div>
+
+    <div id="timer-control-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2>בקרת טיימר</h2>
+            <div style="font-size: 3rem; font-weight: bold; color: #fbbf24; margin: 20px 0; direction: ltr;" id="timer-control-display">00:00</div>
+            <button class="btn accent" id="btn-pause-resume" onclick="togglePauseTimer()">השהה</button>
+            <button class="btn danger" onclick="stopGlobalTimer()">עצור וסיים</button>
+            <button class="btn" onclick="closeTimerModal()">סגור תפריט</button>
+        </div>
+    </div>
+
+    <div id="record-modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <h2>הקלטת צלצול חדש 🎤</h2>
+            <div style="margin: 20px 0;">
+                <button class="btn" id="btn-start-rec" onclick="startRecording()">🔴 התחל הקלטה</button>
+                <button class="btn danger" id="btn-stop-rec" onclick="stopRecording()" style="display:none;">⏹️ עצור הקלטה</button>
+                <button class="btn success" id="btn-play-rec" onclick="playRecordingPreview()" style="display:none;">▶️ שמע הקלטה</button>
+            </div>
+            <div style="margin-top:20px;">
+                <button class="btn accent" id="btn-save-rec" onclick="saveRecording()" style="display:none;">✅ אשר וקנה (15 ⭐)</button>
+                <button class="btn" onclick="closeRecordModal()">ביטול</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bg-modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <h2>העלאת רקע לתמונה 🖼️</h2>
+            <input type="file" id="bg-file-input" accept="image/*" style="margin-bottom: 20px;" onchange="previewImage(event)">
+            <img id="bg-preview-img" style="max-width: 100%; max-height: 200px; display: none; margin: 0 auto 20px auto; border: 2px solid var(--accent);">
+            <div style="margin-top:20px;">
+                <button class="btn accent" id="btn-save-bg" onclick="saveBackground()" style="display:none;">✅ אשר וקנה (20 ⭐)</button>
+                <button class="btn" onclick="closeBgModal()">ביטול</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-welcome" class="screen active">
+        <div style="font-size: 8rem; animation: float 4s infinite;">🚀</div>
+        <h1>אקדמיית החלל</h1>
+        <h2>משימת לוח הכפל</h2>
+        <button class="btn accent" onclick="initGameAndAudio()">בוא נתחיל! ☄️</button>
+    </div>
+
+    <div id="screen-map" class="screen">
+        <button id="secret-btn" onclick="checkSecretAdmin()"></button>
+        <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <h2>מפת הגלקסיה 🌌</h2>
+            <div class="wallet-display">⭐ <span id="map-wallet-amount">0</span></div>
+        </div>
+        <div class="map-grid" id="map-container"></div>
+    </div>
+
+    <div id="screen-heatmap" class="screen">
+        <h2 style="margin-bottom: 10px;">מפת חום ואימון</h2>
+        <div class="heatmap-container">
+            <table class="heatmap-table" id="heatmap-table"></table>
+        </div>
+        <div class="practice-setup">
+            <div class="practice-inputs">
+                <label>בין <input type="number" id="prac-min" value="50">% לבין <input type="number" id="prac-max" value="100">% טעויות</label>
+            </div>
+            <button class="btn success" onclick="startPractice()">התחל תרגול 🎯</button>
+        </div>
+        <button class="btn" style="margin-top: 15px;" onclick="showScreen('screen-map')">חזור למפה</button>
+    </div>
+
+    <div id="screen-shop" class="screen">
+        <h2>חנות החלל 🛒</h2>
+        <div class="wallet-display">⭐ <span id="shop-wallet-amount">0</span></div>
+        <div style="margin-bottom: 20px; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 10px;">
+            <label>רקע פעיל:</label>
+            <select id="bg-select" onchange="updateSelectedBg(this.value)"></select>
+        </div>
+        <div class="shop-items-container">
+            <div class="shop-item">
+                <div style="font-size: 3rem;">⏱️</div>
+                <h3>טיימר משימות</h3>
+                <button class="btn" id="btn-buy-timer" onclick="buyItem('timer')">קנה (12 ⭐)</button>
+            </div>
+            <div class="shop-item">
+                <div style="font-size: 3rem;">✨</div>
+                <h3>שדרוג כוכבים</h3>
+                <button class="btn accent" id="btn-buy-multi" onclick="buyItem('multi')">קנה (5 ⭐)</button>
+            </div>
+            <div class="shop-item" id="shop-item-recorder" style="display:none;">
+                <div style="font-size: 3rem;">🎙️</div>
+                <h3>הקלטת צלצול</h3>
+                <button class="btn success" onclick="openRecordModal()">קנה (15 ⭐)</button>
+            </div>
+            <div class="shop-item">
+                <div style="font-size: 3rem;">🖼️</div>
+                <h3>רקע אישי לתמונה</h3>
+                <button class="btn success" onclick="openBgModal()">קנה (20 ⭐)</button>
+            </div>
+        </div>
+        <button class="btn" style="margin-top: 20px;" onclick="showScreen('screen-map')">חזור למפה</button>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="game-header">
+            <button class="btn" style="padding: 5px 15px; font-size:1.2rem; margin:0;" onclick="openScratchpad()">📝 אזור חישובים</button>
+            <div id="tracker-normal">שאלה <span id="ui-question-num">1</span>/20</div>
+            <div id="tracker-practice" style="display: none;">תרגול <span id="ui-prac-num">1</span></div>
+        </div>
+        <div class="progress-container"><div class="progress-bar" id="ui-progress"></div></div>
+        <div class="question-box" id="ui-question">5 × 3 = ?</div>
+        <div class="input-area">
+            <input type="number" id="user-answer" class="answer-input" placeholder="?" onkeypress="handleInputKey(event)">
+            <button class="btn accent" onclick="checkTypedAnswer()">בדוק</button>
+        </div>
+        <div class="feedback-text" id="ui-feedback"></div>
+    </div>
+
+    <div id="screen-free-finish" class="screen">
+        <h1>אימון חופשי הושלם! 🎈</h1>
+        <p style="font-size: 1.5rem; margin: 20px;">כל הכבוד על התרגול של מספרי הבסיס (0, 1, 10).</p>
+        <button class="btn accent" onclick="showScreen('screen-map')">חזור למפה</button>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h1 id="result-title">משימה הושלמה!</h1>
+        <div class="big-stars" id="result-stars"><span>★</span><span>★</span><span>★</span></div>
+        <div class="stat-box">נכונות בניסיון ראשון: <span id="res-correct">0</span>/20</div>
+        <div id="res-multi-msg" style="color:#f59e0b; font-size: 1.5rem; font-weight: bold; margin-top: 10px; display: none;"></div>
+        <div style="margin-top: 30px;">
+            <button class="btn accent" onclick="showScreen('screen-map')">המשך 🗺️</button>
+            <button class="btn" onclick="handlePlayAgain()">שוב 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        const levels = [
+            { id: 2, title: "כוכב ה-2", icon: "🪐" },
+            { id: 3, title: "כוכב ה-3", icon: "☄️" },
+            { id: 4, title: "כוכב ה-4", icon: "🛰️" },
+            { id: 5, title: "כוכב ה-5", icon: "🌌" },
+            { id: 6, title: "כוכב ה-6", icon: "🌍" },
+            { id: 7, title: "כוכב ה-7", icon: "🌞" },
+            { id: 8, title: "כוכב ה-8", icon: "🔭" },
+            { id: 9, title: "כוכב ה-9", icon: "🛸" },
+            { id: "boss", title: "מבחן הבוס!", icon: "👑", isBoss: true }
+        ];
+
+        const praiseWords = ["מצוין!", "כל הכבוד!", "נהדר!", "אלופ/ה!", "מדהים!", "פגיעה בול!", "סופר סטאר!"];
+
+        let currentLevelId = null;
+        let questionCount = 0;
+        let TOTAL_QUESTIONS = 20;
+        let currentCorrectAnswer = 0;
+        let currentN1 = 0;
+        let currentN2 = 0;
+        let correctFirstTry = 0;
+        let currentQuestionMistakes = 0;
+        let isProcessing = false;
+        let isPracticeMode = false;
+        let practiceTotalQs = 0;
+        let practiceCorrectFirstTry = 0;
+
+        let heatmapData = JSON.parse(localStorage.getItem('spaceHeatmapData_v2')) || {};
+        let userProgress = JSON.parse(localStorage.getItem('spaceMultiplicationProgress_v2')) || {};
+        let shopData = JSON.parse(localStorage.getItem('spaceShopData_v2')) || {
+            wallet: 0, hasTimer: false, hasMultiplier: false, recordings: [],
+            selectedSound: 'chime', backgrounds: [], selectedBackground: 'default'
+        };
+
+        let timerInterval = null;
+        let timerSecondsLeft = 0;
+        let isTimerRunning = false;
+        let isTimerPaused = false;
+        let mediaRecorder, audioChunks = [], currentAudioBlob = null, currentAudioPreview = null;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, now);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'correct') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(500, now);
+                osc.frequency.exponentialRampToValueAtTime(1000, now + 0.2);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now); osc.stop(now + 0.2);
+            } else if (type === 'win') {
+                osc.type = 'square'; osc.frequency.setValueAtTime(400, now);
+                osc.frequency.setValueAtTime(600, now + 0.1); osc.frequency.setValueAtTime(800, now + 0.2);
+                gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.linearRampToValueAtTime(0, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            } else if (type === 'chime') {
+                osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now+0.3);
+                gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.linearRampToValueAtTime(0, now+1);
+                osc.start(now); osc.stop(now+1);
+            }
+        }
+
+        function saveShopData() { localStorage.setItem('spaceShopData_v2', JSON.stringify(shopData)); updateWalletDisplays(); checkGlobalTimerVisibility(); }
+        function updateWalletDisplays() {
+            ['map-wallet-amount', 'shop-wallet-amount', 'admin-wallet-display'].forEach(id => {
+                const el = document.getElementById(id); if(el) el.innerText = shopData.wallet;
+            });
+        }
+
+        function initGameAndAudio() { initAudio(); playSound('click'); updateWalletDisplays(); checkGlobalTimerVisibility(); renderMap(); showScreen('screen-map'); }
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function renderMap() {
+            const container = document.getElementById('map-container'); container.innerHTML = '';
+            levels.forEach(lvl => {
+                const stars = userProgress[lvl.id] || 0; let starsHTML = '';
+                for(let i=1; i<=3; i++) starsHTML += `<span class="${i <= stars ? 'earned' : ''}">★</span>`;
+                const card = document.createElement('div'); card.className = `planet-card ${lvl.isBoss ? 'boss-card' : ''}`;
+                card.onclick = () => { playSound('click'); startLevel(lvl.id); };
+                card.innerHTML = `<span class="planet-icon">${lvl.icon}</span><div class="planet-title">${lvl.title}</div><div class="stars-display">${starsHTML}</div>`;
+                container.appendChild(card);
+            });
+            const freeCard = document.createElement('div'); freeCard.className = `planet-card free-card`;
+            freeCard.onclick = () => { playSound('click'); startLevel('free_0_1_10'); };
+            freeCard.innerHTML = `<span class="planet-icon">🎈</span><div class="planet-title">אימון חופשי (0, 1, 10)</div><div class="stars-display">ללא כוכבים</div>`;
+            container.appendChild(freeCard);
+            const hmCard = document.createElement('div'); hmCard.className = `planet-card heatmap-card`;
+            hmCard.onclick = () => { playSound('click'); showHeatmap(); };
+            hmCard.innerHTML = `<span class="planet-icon">📊</span><div class="planet-title">מפת חום ואימון</div>`;
+            container.appendChild(hmCard);
+            const shopCard = document.createElement('div'); shopCard.className = `planet-card shop-card`;
+            shopCard.onclick = () => { playSound('click'); renderShop(); showScreen('screen-shop'); };
+            shopCard.innerHTML = `<span class="planet-icon">🛒</span><div class="planet-title">חנות החלל</div>`;
+            container.appendChild(shopCard);
+        }
+
+        function checkSecretAdmin() {
+            const pwd = prompt("הכנס סיסמה:"); if (pwd === '5312') { updateWalletDisplays(); document.getElementById('admin-modal').style.display = 'flex'; }
+        }
+        function closeAdminModal() { document.getElementById('admin-modal').style.display = 'none'; }
+        function adminModifyStars(action) {
+            const val = parseInt(document.getElementById('admin-stars-input').value) || 0;
+            if(action === 'add') shopData.wallet += val; else shopData.wallet = Math.max(0, shopData.wallet - val);
+            saveShopData(); document.getElementById('admin-stars-input').value = '';
+        }
+
+        function renderShop() {
+            updateWalletDisplays();
+            const btnTimer = document.getElementById('btn-buy-timer');
+            btnTimer.disabled = shopData.hasTimer; btnTimer.innerText = shopData.hasTimer ? 'בבעלותך' : 'קנה (12 ⭐)';
+            document.getElementById('shop-item-recorder').style.display = shopData.hasTimer ? 'flex' : 'none';
+            const btnMulti = document.getElementById('btn-buy-multi');
+            btnMulti.disabled = shopData.hasMultiplier; btnMulti.innerText = shopData.hasMultiplier ? 'פעיל לשלב הבא' : 'קנה (5 ⭐)';
+            populateBgSelect();
+        }
+
+        function buyItem(item) {
+            if (item === 'timer' && shopData.wallet >= 12) { shopData.wallet -= 12; shopData.hasTimer = true; playSound('win'); saveShopData(); renderShop(); }
+            else if (item === 'multi' && shopData.wallet >= 5) { shopData.wallet -= 5; shopData.hasMultiplier = true; playSound('win'); saveShopData(); renderShop(); }
+            else { alert("אין לך מספיק כוכבים!"); }
+        }
+
+        function populateBgSelect() {
+            const select = document.getElementById('bg-select'); select.innerHTML = '<option value="default">רגיל</option>';
+            shopData.backgrounds.forEach((bg, idx) => {
+                const opt = document.createElement('option'); opt.value = idx; opt.innerText = `תמונה ${idx+1}`;
+                select.appendChild(opt);
+            });
+            select.value = shopData.selectedBackground;
+        }
+        function updateSelectedBg(val) { shopData.selectedBackground = val; saveShopData(); }
+        function openBgModal() { if(shopData.wallet < 20){alert("צריך 20 כוכבים"); return;} document.getElementById('bg-modal-overlay').style.display = 'flex'; }
+        function closeBgModal() { document.getElementById('bg-modal-overlay').style.display = 'none'; }
+        function previewImage(e) {
+            const f = e.target.files[0]; if(f) {
+                const r = new FileReader(); r.onload = (ev) => {
+                    document.getElementById('bg-preview-img').src = ev.target.result;
+                    document.getElementById('bg-preview-img').style.display = 'block';
+                    document.getElementById('btn-save-bg').style.display = 'inline-block';
+                }; r.readAsDataURL(f);
+            }
+        }
+        function saveBackground() {
+            const src = document.getElementById('bg-preview-img').src;
+            if(src && shopData.wallet >= 20) {
+                shopData.wallet -= 20; shopData.backgrounds.push(src);
+                shopData.selectedBackground = shopData.backgrounds.length - 1;
+                saveShopData(); closeBgModal(); renderShop(); playSound('win');
+            }
+        }
+
+        function applyGameBackground() {
+            const g = document.getElementById('screen-game');
+            if (shopData.selectedBackground !== 'default' && shopData.backgrounds[shopData.selectedBackground]) {
+                g.style.backgroundImage = `url(${shopData.backgrounds[shopData.selectedBackground]})`;
+                g.style.backgroundSize = 'cover'; g.style.backgroundPosition = 'center';
+            } else { g.style.backgroundImage = 'none'; }
+        }
+
+        async function startRecording() {
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(s); audioChunks = [];
+                mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                mediaRecorder.onstop = () => {
+                    currentAudioBlob = new Blob(audioChunks, { type: 'audio/mp3' });
+                    currentAudioPreview = new Audio(URL.createObjectURL(currentAudioBlob));
+                    document.getElementById('btn-play-rec').style.display = 'inline-block';
+                    document.getElementById('btn-save-rec').style.display = 'inline-block';
+                };
+                mediaRecorder.start(); document.getElementById('btn-start-rec').style.display = 'none'; document.getElementById('btn-stop-rec').style.display = 'inline-block';
+            } catch(e) { alert("מיקרופון לא זמין"); }
+        }
+        function stopRecording() { if(mediaRecorder) { mediaRecorder.stop(); document.getElementById('btn-stop-rec').style.display = 'none'; document.getElementById('btn-start-rec').style.display = 'inline-block'; } }
+        function playRecordingPreview() { if(currentAudioPreview) currentAudioPreview.play(); }
+        function openRecordModal() { if(shopData.wallet < 15){alert("צריך 15 כוכבים"); return;} document.getElementById('record-modal-overlay').style.display = 'flex'; }
+        function closeRecordModal() { document.getElementById('record-modal-overlay').style.display = 'none'; }
+        function saveRecording() {
+            const r = new FileReader(); r.onloadend = () => {
+                shopData.wallet -= 15; shopData.recordings.push(r.result);
+                shopData.selectedSound = shopData.recordings.length - 1;
+                saveShopData(); closeRecordModal(); renderShop();
+            }; r.readAsDataURL(currentAudioBlob);
+        }
+
+        function checkGlobalTimerVisibility() { document.getElementById('global-timer-widget').style.display = shopData.hasTimer ? 'flex' : 'none'; }
+        function handleTimerClick() {
+            if(!isTimerRunning) {
+                const s = document.getElementById('timer-sound-select'); s.innerHTML = '<option value="chime">רגיל</option>';
+                shopData.recordings.forEach((rec, i) => { s.innerHTML += `<option value="${i}">הקלטה ${i+1}</option>`; });
+                s.value = shopData.selectedSound; document.getElementById('timer-setup-modal').style.display = 'flex';
+            } else {
+                document.getElementById('timer-control-display').innerText = formatTime(timerSecondsLeft);
+                document.getElementById('timer-control-modal').style.display = 'flex';
+            }
+        }
+        function closeTimerModal() { document.getElementById('timer-setup-modal').style.display = 'none'; document.getElementById('timer-control-modal').style.display = 'none'; }
+        function startGlobalTimer() {
+            const t = (parseInt(document.getElementById('timer-min').value)||0)*60 + (parseInt(document.getElementById('timer-sec').value)||0);
+            if(t > 0) { timerSecondsLeft = t; isTimerRunning = true; isTimerPaused = false; closeTimerModal(); timerInterval = setInterval(tick, 1000); }
+        }
+        function togglePauseTimer() { isTimerPaused = !isTimerPaused; document.getElementById('btn-pause-resume').innerText = isTimerPaused ? 'המשך' : 'השהה'; }
+        function stopGlobalTimer() { clearInterval(timerInterval); isTimerRunning = false; document.getElementById('timer-display-text').innerText = 'טיימר'; closeTimerModal(); }
+        function tick() {
+            if(isTimerPaused) return; timerSecondsLeft--;
+            document.getElementById('timer-display-text').innerText = formatTime(timerSecondsLeft);
+            if(timerSecondsLeft <= 0) {
+                stopGlobalTimer();
+                if(shopData.selectedSound === 'chime') playSound('chime');
+                else if(shopData.recordings[shopData.selectedSound]) new Audio(shopData.recordings[shopData.selectedSound]).play();
+            }
+        }
+        function formatTime(s) { return `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+
+        function openScratchpad() {
+            document.getElementById('scratchpad-q').innerText = document.getElementById('ui-question').innerText;
+            document.getElementById('scratchpad-text').value = '';
+            document.getElementById('scratchpad-modal').style.display = 'flex';
+        }
+        function closeScratchpad() { document.getElementById('scratchpad-modal').style.display = 'none'; }
+        function appendScratch(v) { document.getElementById('scratchpad-text').value += v; }
+        function clearScratch() { document.getElementById('scratchpad-text').value = ''; }
+
+        function startLevel(id) { currentLevelId = id; applyGameBackground(); startGameplay(); }
+        function startGameplay() {
+            isPracticeMode = (currentLevelId === 'practice'); questionCount = 0; correctFirstTry = 0;
+            document.getElementById('tracker-normal').style.display = isPracticeMode ? 'none' : 'block';
+            document.getElementById('tracker-practice').style.display = isPracticeMode ? 'block' : 'none';
+            nextQuestion(); showScreen('screen-game');
+        }
+
+        function nextQuestion() {
+            if (!isPracticeMode && questionCount >= TOTAL_QUESTIONS) {
+                if(currentLevelId === 'free_0_1_10') showScreen('screen-free-finish'); else finishLevel();
+                return;
+            }
+            isProcessing = false; currentQuestionMistakes = 0;
+            let n1, n2;
+            if (isPracticeMode) {
+                let pool = [];
+                for(let i=2; i<=9; i++) for(let j=2; j<=9; j++) {
+                    let k = `${i}x${j}`; if(heatmapData[k] && (heatmapData[k].wrong/heatmapData[k].total) > 0.2) pool.push({n1:i, n2:j});
+                }
+                if(pool.length === 0) { alert("אין מספיק טעויות לתרגול!"); showScreen('screen-map'); return; }
+                let p = pool[Math.floor(Math.random()*pool.length)]; n1=p.n1; n2=p.n2;
+            } else if (currentLevelId === 'free_0_1_10') {
+                const bases = [0, 1, 10]; n1 = bases[Math.floor(Math.random()*3)]; n2 = Math.floor(Math.random()*11);
+                if(Math.random()>0.5) [n1,n2] = [n2,n1];
+            } else if (currentLevelId === 'boss') {
+                n1 = Math.floor(Math.random()*8)+2; n2 = Math.floor(Math.random()*8)+2;
+            } else {
+                n1 = currentLevelId; n2 = Math.floor(Math.random()*8)+2;
+                if(Math.random()>0.5) [n1,n2] = [n2,n1];
+            }
+            currentN1 = n1; currentN2 = n2; currentCorrectAnswer = n1 * n2;
+            document.getElementById('ui-question').innerText = `${n1} × ${n2} = ?`;
+            document.getElementById('ui-question-num').innerText = questionCount + 1;
+            document.getElementById('ui-prac-num').innerText = questionCount + 1;
+            document.getElementById('ui-progress').style.width = `${(questionCount/TOTAL_QUESTIONS)*100}%`;
+            document.getElementById('user-answer').value = ''; document.getElementById('user-answer').focus();
+            document.getElementById('ui-feedback').innerText = '';
+        }
+
+        function handleInputKey(e) { if(e.key === 'Enter') checkTypedAnswer(); }
+
+        function checkTypedAnswer() {
+            if(isProcessing) return;
+            const ans = parseInt(document.getElementById('user-answer').value);
+            if(isNaN(ans)) return;
+            isProcessing = true;
+            const key = `${currentN1}x${currentN2}`;
+            if(!heatmapData[key]) heatmapData[key] = { correct: 0, wrong: 0, total: 0 };
+
+            if(ans === currentCorrectAnswer) {
+                playSound('correct');
+                if(currentQuestionMistakes === 0) correctFirstTry++;
+                if(currentLevelId !== 'free_0_1_10') { heatmapData[key].correct++; heatmapData[key].total++; }
+                document.getElementById('ui-feedback').innerText = praiseWords[Math.floor(Math.random()*praiseWords.length)];
+                document.getElementById('ui-feedback').className = 'feedback-text good';
+                setTimeout(() => { questionCount++; nextQuestion(); }, 800);
+            } else {
+                playSound('wrong'); currentQuestionMistakes++;
+                if(currentLevelId !== 'free_0_1_10') { heatmapData[key].wrong++; heatmapData[key].total++; }
+                document.getElementById('user-answer').classList.add('wrong-shake');
+                document.getElementById('ui-feedback').innerText = "טעות, נסה שוב!";
+                document.getElementById('ui-feedback').className = 'feedback-text bad';
+                setTimeout(() => {
+                    document.getElementById('user-answer').classList.remove('wrong-shake');
+                    document.getElementById('user-answer').value = '';
+                    document.getElementById('user-answer').focus();
+                    isProcessing = false;
+                }, 500);
+            }
+            localStorage.setItem('spaceHeatmapData_v2', JSON.stringify(heatmapData));
+        }
+
+        function finishLevel() {
+            playSound('win');
+            const acc = (correctFirstTry / TOTAL_QUESTIONS) * 100;
+            let starsEarned = 0;
+            if(acc >= 75) starsEarned = 3;
+            else if(acc >= 50) starsEarned = 2;
+            else if(acc >= 25) starsEarned = 1;
+
+            let finalWalletAdd = starsEarned;
+            if(shopData.hasMultiplier) {
+                if(starsEarned === 3) finalWalletAdd = 10;
+                else if(starsEarned === 2) finalWalletAdd = 9;
+                else if(starsEarned === 1) finalWalletAdd = 5;
+                else finalWalletAdd = 3;
+                shopData.hasMultiplier = false;
+                document.getElementById('res-multi-msg').style.display = 'block';
+                document.getElementById('res-multi-msg').innerText = `שדרוג כוכבים הופעל! קיבלת ${finalWalletAdd} ⭐`;
+            } else { document.getElementById('res-multi-msg').style.display = 'none'; }
+
+            shopData.wallet += finalWalletAdd;
+            if(!isPracticeMode) userProgress[currentLevelId] = Math.max(userProgress[currentLevelId]||0, starsEarned);
+            saveShopData(); localStorage.setItem('spaceMultiplicationProgress_v2', JSON.stringify(userProgress));
+
+            document.getElementById('res-correct').innerText = correctFirstTry;
+            const starSpans = document.getElementById('result-stars').querySelectorAll('span');
+            starSpans.forEach((s, i) => s.className = i < starsEarned ? 'earned' : '');
+            showScreen('screen-result'); renderMap();
+        }
+
+        function showHeatmap() {
+            const t = document.getElementById('heatmap-table'); t.innerHTML = '<tr><th>×</th>' + [2,3,4,5,6,7,8,9].map(n=>`<th>${n}</th>`).join('') + '</tr>';
+            for(let i=2; i<=9; i++) {
+                let row = `<tr><th>${i}</th>`;
+                for(let j=2; j<=9; j++) {
+                    let k = `${i}x${j}`, d = heatmapData[k] || {total:0, wrong:0};
+                    let rate = d.total ? (d.wrong/d.total) : 0;
+                    let color = d.total === 0 ? 'transparent' : (rate > 0.5 ? '#ef444466' : (rate > 0.2 ? '#f59e0b66' : '#10b98166'));
+                    row += `<td style="background:${color}"><div class="hm-cell"><b>${i*j}</b><div class="hm-stats"><span>${d.total}</span><span>❌${d.wrong}</span></div></div></td>`;
+                }
+                t.innerHTML += row + '</tr>';
+            }
+            showScreen('screen-heatmap');
+        }
+
+        function startPractice() { currentLevelId = 'practice'; applyGameBackground(); startGameplay(); }
+        function handlePlayAgain() { startLevel(currentLevelId); }
+    </script>
+</body>
+</html>
